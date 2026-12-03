@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0e1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="QR Scanner" />
+  <meta name="description" content="Premium QR & Barcode Scanner" />
+  <title>QR & Barcode Scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ---------- RESET & BASE ---------- */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg-0: #0a0e1a;
+      --bg-1: #151b2e;
+      --glass: rgba(30, 41, 59, 0.55);
+      --glass-border: rgba(148, 163, 184, 0.14);
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+      --accent-a: #3b82f6;
+      --accent-b: #06b6d4;
+      --accent-c: #8b5cf6;
+      --grad: linear-gradient(135deg, var(--accent-a), var(--accent-b));
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --radius-sm: 14px;
+      --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --shadow-btn: 0 4px 20px rgba(59, 130, 246, 0.35);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(160deg, var(--bg-0) 0%, var(--bg-1) 100%);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.4); }
+
+    /* ---------- APP SHELL ---------- */
+    #app {
+      max-width: 500px;
+      margin: 0 auto;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      padding-bottom: calc(92px + var(--safe-bottom));
+    }
+
+    /* ---------- SPLASH ---------- */
+    #splash {
+      position: fixed; inset: 0;
+      background: linear-gradient(160deg, var(--bg-0), var(--bg-1));
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.6s ease, visibility 0.6s;
+    }
+    #splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-logo {
+      width: 96px; height: 96px; border-radius: 26px;
+      background: var(--grad);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 20px 60px rgba(59, 130, 246, 0.45);
+      animation: splashPop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+      position: relative;
+    }
+    .splash-logo svg { width: 56px; height: 56px; }
+    .splash-logo::after {
+      content: ''; position: absolute; inset: -4px; border-radius: 30px;
+      border: 2px solid rgba(6, 182, 212, 0.5);
+      animation: pulseRing 1.6s ease-out infinite;
+    }
+    @keyframes splashPop { 0% { transform: scale(0.4) rotate(-12deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+    @keyframes pulseRing { 0% { transform: scale(0.95); opacity: 0.8; } 100% { transform: scale(1.35); opacity: 0; } }
+    .splash-title { margin-top: 24px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .splash-title span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .splash-sub { font-size: 13px; color: var(--text-dim); margin-top: 6px; }
+
+    /* ---------- HEADER ---------- */
+    .app-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: calc(18px + var(--safe-top)) 20px 12px;
+      position: sticky; top: 0; z-index: 50;
+      background: linear-gradient(to bottom, rgba(10, 14, 26, 0.92), rgba(10, 14, 26, 0));
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    }
+    .header-brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 13px;
+      background: var(--grad);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: var(--shadow-btn);
+      flex-shrink: 0;
+    }
+    .brand-icon svg { width: 24px; height: 24px; }
+    .brand-text h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+    .brand-text p { font-size: 11px; color: var(--text-dim); font-weight: 500; }
+    .icon-btn {
+      width: 42px; height: 42px; border-radius: 13px;
+      background: var(--glass); border: 1px solid var(--glass-border);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--text); flex-shrink: 0;
+      transition: transform 0.15s ease, background 0.2s;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn svg { width: 20px; height: 20px; }
+    .icon-btn.active { background: rgba(59, 130, 246, 0.2); border-color: rgba(59, 130, 246, 0.4); color: var(--accent-b); }
+
+    /* ---------- VIEWS ---------- */
+    .view-container { flex: 1; padding: 0 16px; position: relative; }
+    .view { display: none; animation: viewIn 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+    .view.active { display: block; }
+    @keyframes viewIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ---------- CARDS ---------- */
+    .glass-card {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      overflow: hidden;
+    }
+
+    /* ---------- SCANNER ---------- */
+    .scanner-wrap { display: flex; flex-direction: column; gap: 14px; }
+    .camera-stage {
+      position: relative;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      aspect-ratio: 1 / 1;
+      background: #050810;
+      display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow-soft);
+    }
+    /* IMPORTANT: #reader must be empty and styled to fill the stage */
+    #reader { width: 100%; height: 100%; }
+    #reader video { object-fit: cover !important; width: 100% !important; height: 100% !important; border-radius: var(--radius-lg); }
+
+    /* scanner overlay */
+    .scan-overlay {
+      position: absolute; inset: 0; pointer-events: none; z-index: 5;
+    }
+    .scan-corner {
+      position: absolute; width: 34px; height: 34px;
+      border-color: var(--accent-b); border-style: solid;
+      filter: drop-shadow(0 0 6px rgba(6, 182, 212, 0.8));
+      opacity: 0.95;
+    }
+    .corner-tl { top: 15%; left: 15%; border-width: 3px 0 0 3px; border-top-left-radius: 8px; }
+    .corner-tr { top: 15%; right: 15%; border-width: 3px 3px 0 0; border-top-right-radius: 8px; }
+    .corner-bl { bottom: 15%; left: 15%; border-width: 0 0 3px 3px; border-bottom-left-radius: 8px; }
+    .corner-br { bottom: 15%; right: 15%; border-width: 0 3px 3px 0; border-bottom-right-radius: 8px; }
+    .laser-line {
+      position: absolute; left: 15%; right: 15%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-b), transparent);
+      box-shadow: 0 0 12px 2px rgba(6, 182, 212, 0.6);
+      animation: laserMove 2.4s ease-in-out infinite;
+      border-radius: 2px;
+    }
+    @keyframes laserMove {
+      0%, 100% { top: 15%; opacity: 0.3; }
+      50% { top: 85%; opacity: 1; }
+    }
+
+    /* camera placeholder (MUST be sibling of #reader, not child) */
+    .cam-placeholder {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px; padding: 24px;
+      text-align: center; z-index: 2;
+      background: radial-gradient(circle at center, rgba(59, 130, 246, 0.08), transparent 70%);
+    }
+    .cam-placeholder svg { width: 64px; height: 64px; color: var(--text-dim); opacity: 0.5; }
+    .cam-placeholder p { color: var(--text-dim); font-size: 13px; max-width: 220px; }
+
+    /* loading skeleton for camera */
+    .cam-loading { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(5, 8, 16, 0.85); z-index: 6; flex-direction: column; gap: 16px; }
+    .cam-loading.show { display: flex; }
+    .spinner {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 3px solid rgba(148, 163, 184, 0.15);
+      border-top-color: var(--accent-b);
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .cam-loading p { font-size: 13px; color: var(--text-dim); }
+
+    /* permission denied */
+    .perm-denied {
+      position: absolute; inset: 0; display: none; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px; padding: 28px;
+      text-align: center; z-index: 7; background: rgba(5, 8, 16, 0.95);
+    }
+    .perm-denied.show { display: flex; }
+    .perm-denied svg { width: 52px; height: 52px; color: #f59e0b; }
+    .perm-denied h3 { font-size: 16px; font-weight: 600; }
+    .perm-denied p { font-size: 13px; color: var(--text-dim); max-width: 240px; }
+
+    /* scan controls */
+    .scan-controls { display: flex; gap: 10px; }
+    .btn {
+      border: none; cursor: pointer; font-family: inherit; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform 0.12s ease, box-shadow 0.2s, opacity 0.2s;
+      position: relative; overflow: hidden; -webkit-user-select: none; user-select: none;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn:focus-visible { outline: 2px solid var(--accent-b); outline-offset: 3px; }
+    .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .btn-primary {
+      background: var(--grad); color: #fff;
+      padding: 15px 24px; border-radius: 999px; font-size: 15px;
+      box-shadow: var(--shadow-btn); flex: 1;
+    }
+    .btn-primary svg { width: 20px; height: 20px; }
+    .btn-secondary {
+      background: var(--glass); border: 1px solid var(--glass-border);
+      color: var(--text); padding: 15px 18px; border-radius: 999px; font-size: 14px;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .btn-square {
+      background: var(--glass); border: 1px solid var(--glass-border);
+      color: var(--text); width: 52px; height: 52px; border-radius: 16px; flex-shrink: 0;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .btn-square svg { width: 22px; height: 22px; }
+    .btn-square.on { background: rgba(59, 130, 246, 0.25); border-color: rgba(59, 130, 246, 0.5); color: var(--accent-b); }
+    .btn-square:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ripple */
+    .ripple {
+      position: absolute; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.35);
+      transform: scale(0); animation: rippleAnim 0.6s ease-out;
+      pointer-events: none;
+    }
+    @keyframes rippleAnim { to { transform: scale(2.8); opacity: 0; } }
+
+    /* scan result card */
+    .result-card {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.14), rgba(6, 182, 212, 0.08));
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: none;
+      flex-direction: column; gap: 14px;
+      box-shadow: 0 12px 40px rgba(6, 182, 212, 0.18);
+    }
+    .result-card.show { display: flex; animation: springUp 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes springUp { 0% { opacity: 0; transform: translateY(30px) scale(0.96); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+    .result-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .result-type {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(6, 182, 212, 0.18); border: 1px solid rgba(6, 182, 212, 0.4);
+      color: var(--accent-b); padding: 5px 12px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    .result-type svg { width: 13px; height: 13px; }
+    .result-content {
+      font-size: 14px; font-weight: 500; word-break: break-all;
+      background: rgba(0, 0, 0, 0.25); padding: 12px 14px; border-radius: 14px;
+      max-height: 120px; overflow-y: auto; line-height: 1.5;
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    .result-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .result-actions .btn { flex: 1; min-width: 0; padding: 11px 10px; font-size: 12.5px; border-radius: 12px; }
+    .result-actions .btn svg { width: 15px; height: 15px; }
+
+    /* ---------- GENERATOR ---------- */
+    .gen-wrap { display: flex; flex-direction: column; gap: 14px; }
+    .segmented {
+      display: flex; background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--glass-border); border-radius: 999px;
+      padding: 5px; gap: 3px; overflow-x: auto; scrollbar-width: none;
+    }
+    .segmented::-webkit-scrollbar { display: none; }
+    .seg-btn {
+      flex: 1; min-width: fit-content; padding: 9px 14px; border-radius: 999px;
+      background: transparent; border: none; color: var(--text-dim);
+      font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1); white-space: nowrap;
+    }
+    .seg-btn.active {
+      background: var(--grad); color: #fff;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+    }
+    .seg-btn:active { transform: scale(0.95); }
+
+    .field-label {
+      font-size: 12px; font-weight: 600; color: var(--text-dim);
+      margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;
+      letter-spacing: 0.01em;
+    }
+    textarea, input[type="text"] {
+      width: 100%; font-family: inherit; font-size: 15px; color: var(--text);
+      background: rgba(0, 0, 0, 0.3); border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm); padding: 14px 16px; resize: none;
+      transition: border-color 0.2s, box-shadow 0.2s; line-height: 1.5;
+      outline: none;
+    }
+    textarea:focus, input[type="text"]:focus {
+      border-color: rgba(6, 182, 212, 0.6);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.12);
+    }
+    textarea { min-height: 88px; max-height: 200px; overflow-y: auto; }
+
+    .preview-box {
+      background: #ffffff; border-radius: var(--radius-lg); padding: 22px;
+      display: flex; align-items: center; justify-content: center;
+      min-height: 200px; position: relative; overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    }
+    .preview-box canvas, .preview-box svg, .preview-box img { max-width: 100%; height: auto; display: block; }
+    .preview-box .preview-placeholder { color: #94a3b8; font-size: 13px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .preview-box .preview-placeholder svg { width: 40px; height: 40px; opacity: 0.4; }
+
+    .error-msg {
+      color: #f87171; font-size: 12px; font-weight: 500;
+      margin-top: 8px; display: none; align-items: center; gap: 6px;
+    }
+    .error-msg.show { display: flex; }
+    .error-msg svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    /* advanced panel */
+    .advanced-toggle {
+     display: flex; align-items: center; justify-content: space-between;
+     padding: 14px 18px; background: var(--glass); border: 1px solid var(--glass-border);
+     border-radius: var(--radius-md); cursor: pointer; font-size: 13.5px; font-weight: 600;
+     transition: background 0.2s;
+     color: var(--text); /* <--- YE LINE ADD KAREIN */
+    }
+     /* ... */
+    .advanced-toggle svg { width: 18px; height: 18px; transition: transform 0.3s; color: var(--text); /* <--- YAHAN color change karein */ }
+    .advanced-toggle.open svg.chev { transform: rotate(180deg); }
+    .advanced-panel {
+      max-height: 0; overflow: hidden; transition: max-height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .advanced-panel.open { max-height: 700px; }
+    .advanced-inner {
+      padding: 18px; margin-top: 10px; background: var(--glass);
+      border: 1px solid var(--glass-border); border-radius: var(--radius-md);
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .slider-row { display: flex; align-items: center; gap: 12px; }
+    .slider-row label { font-size: 12.5px; color: var(--text-dim); min-width: 70px; font-weight: 500; }
+    .slider-val { font-size: 12px; color: var(--accent-b); font-weight: 600; min-width: 36px; text-align: right; }
+    input[type="range"] {
+      flex: 1; -webkit-appearance: none; appearance: none; height: 5px;
+      background: rgba(148, 163, 184, 0.2); border-radius: 99px; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--grad); cursor: pointer; box-shadow: 0 2px 8px rgba(59, 130, 246, 0.5);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px; height: 18px; border-radius: 50%; border: none;
+      background: var(--accent-b); cursor: pointer;
+    }
+    .color-row { display: flex; gap: 14px; align-items: center; }
+    .color-field { display: flex; align-items: center; gap: 8px; flex: 1; }
+    .color-field label { font-size: 12.5px; color: var(--text-dim); font-weight: 500; }
+    input[type="color"] {
+      width: 40px; height: 32px; border: 1px solid var(--glass-border);
+      border-radius: 8px; background: transparent; cursor: pointer; padding: 2px;
+    }
+    .select-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .select-row label { font-size: 12.5px; color: var(--text-dim); font-weight: 500; }
+    select {
+      font-family: inherit; font-size: 13px; color: var(--text);
+      background: rgba(0, 0, 0, 0.3); border: 1px solid var(--glass-border);
+      border-radius: 10px; padding: 8px 12px; cursor: pointer; outline: none;
+      -webkit-appearance: none; appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px;
+    }
+    .switch-row { display: flex; align-items: center; justify-content: space-between; }
+    .switch-row label { font-size: 13px; font-weight: 500; }
+    .switch {
+      position: relative; width: 46px; height: 26px; border-radius: 99px;
+      background: rgba(148, 163, 184, 0.25); cursor: pointer;
+      transition: background 0.25s; border: none; padding: 0; flex-shrink: 0;
+    }
+    .switch::after {
+      content: ''; position: absolute; top: 3px; left: 3px;
+      width: 20px; height: 20px; border-radius: 50%; background: #fff;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    }
+    .switch.on { background: var(--grad); }
+    .switch.on::after { transform: translateX(20px); }
+
+    .gen-actions { display: flex; gap: 10px; }
+    .gen-actions .btn { flex: 1; padding: 14px; border-radius: 999px; font-size: 13.5px; }
+    .btn-download { background: var(--grad); color: #fff; box-shadow: var(--shadow-btn); }
+    .btn-ghost {
+      background: var(--glass); border: 1px solid var(--glass-border);
+      color: var(--text); backdrop-filter: blur(12px);
+    }
+
+    /* ---------- HISTORY ---------- */
+    .history-wrap { display: flex; flex-direction: column; gap: 12px; }
+    .search-bar { position: relative; }
+    .search-bar input {
+      padding-left: 44px; border-radius: 999px; font-size: 14px;
+    }
+    .search-bar svg {
+      position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+      width: 18px; height: 18px; color: var(--text-dim); pointer-events: none;
+    }
+    .history-head { display: flex; align-items: center; justify-content: space-between; }
+    .history-head h2 { font-size: 15px; font-weight: 700; }
+    .btn-text {
+      background: none; border: none; color: #f87171; font-family: inherit;
+      font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 6px 10px;
+      border-radius: 8px; transition: background 0.2s;
+    }
+    .btn-text:active { background: rgba(248, 113, 113, 0.15); }
+    .btn-text:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .history-list { display: flex; flex-direction: column; gap: 10px; }
+    .history-item {
+      background: var(--glass); border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md); padding: 14px 16px;
+      display: flex; align-items: center; gap: 13px;
+      transition: transform 0.15s, background 0.2s;
+      animation: viewIn 0.3s ease;
+      position: relative; overflow: hidden;
+    }
+    .history-item:active { transform: scale(0.985); background: rgba(30, 41, 59, 0.7); }
+    .history-icon {
+      width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .history-icon.scan { background: rgba(6, 182, 212, 0.15); color: var(--accent-b); border: 1px solid rgba(6, 182, 212, 0.3); }
+    .history-icon.gen { background: rgba(139, 92, 246, 0.15); color: #a78bfa; border: 1px solid rgba(139, 92, 246, 0.3); }
+    .history-icon svg { width: 20px; height: 20px; }
+    .history-body { flex: 1; min-width: 0; }
+    .history-content {
+      font-size: 13.5px; font-weight: 500; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px;
+    }
+    .history-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-dim); }
+    .type-badge {
+      padding: 2px 8px; border-radius: 99px; font-weight: 600; font-size: 10px;
+      letter-spacing: 0.03em; text-transform: uppercase;
+      background: rgba(148, 163, 184, 0.15); color: var(--text-dim);
+    }
+    .history-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .icon-btn-sm {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: transparent; border: none; color: var(--text-dim);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.2s, color 0.2s;
+    }
+    .icon-btn-sm:hover, .icon-btn-sm:active { background: rgba(148, 163, 184, 0.12); color: var(--text); }
+    .icon-btn-sm.del:hover, .icon-btn-sm.del:active { color: #f87171; background: rgba(248, 113, 113, 0.1); }
+    .icon-btn-sm svg { width: 17px; height: 17px; }
+
+    /* empty state */
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center;
+      text-align: center; padding: 50px 24px; gap: 16px;
+    }
+    .empty-state svg { width: 90px; height: 90px; opacity: 0.8; }
+    .empty-state h3 { font-size: 16px; font-weight: 700; }
+    .empty-state p { font-size: 13px; color: var(--text-dim); max-width: 240px; line-height: 1.6; }
+
+    /* ---------- BOTTOM NAV ---------- */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 500px;
+      padding: 10px 16px calc(10px + var(--safe-bottom));
+      z-index: 100; pointer-events: none;
+    }
+    .nav-inner {
+      position: relative;
+      display: flex; background: rgba(21, 27, 46, 0.88);
+      border: 1px solid var(--glass-border); border-radius: 24px;
+      padding: 8px; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 -6px 30px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+      pointer-events: auto;
+    }
+    .nav-indicator {
+      position: absolute; top: 8px; bottom: 8px;
+      background: var(--grad); border-radius: 16px;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 4px 16px rgba(59, 130, 246, 0.45);
+      z-index: 0; opacity: 0.95;
+    }
+    .nav-tab {
+      flex: 1; position: relative; z-index: 1;
+      background: none; border: none; font-family: inherit;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 9px 4px; cursor: pointer; color: var(--text-dim);
+      transition: color 0.25s; border-radius: 16px;
+    }
+    .nav-tab svg { width: 21px; height: 21px; transition: transform 0.25s; }
+    .nav-tab span { font-size: 10px; font-weight: 600; letter-spacing: 0.02em; }
+    .nav-tab.active { color: #fff; }
+    .nav-tab.active svg { transform: scale(1.08); }
+    .nav-tab:active svg { transform: scale(0.9); }
+
+    /* ---------- TOAST ---------- */
+    .toast-container {
+      position: fixed; bottom: 108px; left: 50%; transform: translateX(-50%);
+      z-index: 500; width: calc(100% - 48px); max-width: 420px;
+      display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+    }
+    .toast {
+      background: rgba(30, 41, 59, 0.96); border: 1px solid var(--glass-border);
+      border-radius: 16px; padding: 13px 16px;
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13px; font-weight: 500; color: var(--text);
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      animation: toastIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: auto;
+    }
+    .toast.out { animation: toastOut 0.3s ease forwards; }
+    .toast svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .toast.success svg { color: #34d399; }
+    .toast.error svg { color: #f87171; }
+    .toast.info svg { color: var(--accent-b); }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(24px) scale(0.94); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes toastOut { to { opacity: 0; transform: translateY(16px) scale(0.94); } }
+
+    /* ---------- CONFIRM DIALOG ---------- */
+    .dialog-overlay {
+      position: fixed; inset: 0; background: rgba(5, 8, 16, 0.7);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      z-index: 600; display: none; align-items: center; justify-content: center;
+      padding: 24px;
+    }
+    .dialog-overlay.show { display: flex; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .dialog {
+      background: linear-gradient(160deg, #151b2e, #0f1422);
+      border: 1px solid var(--glass-border); border-radius: var(--radius-lg);
+      padding: 26px 24px; width: 100%; max-width: 320px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+      animation: dialogIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+    }
+    @keyframes dialogIn { from { opacity: 0; transform: scale(0.9) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .dialog h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .dialog p { font-size: 13px; color: var(--text-dim); margin-bottom: 22px; line-height: 1.5; }
+    .dialog-actions { display: flex; gap: 10px; }
+    .dialog-actions .btn { flex: 1; padding: 13px; border-radius: 999px; font-size: 14px; }
+    .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; box-shadow: 0 4px 16px rgba(239, 68, 68, 0.35); }
+
+    /* ---------- CONFETTI CANVAS ---------- */
+    #confetti-canvas {
+      position: fixed; inset: 0; pointer-events: none; z-index: 400;
+      display: none;
+    }
+
+    /* utility */
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+
+    /* responsive tweaks */
+    @media (max-width: 380px) {
+      .brand-text h1 { font-size: 15px; }
+      .scan-controls { flex-wrap: wrap; }
+      .btn-primary { min-width: 100%; order: -1; }
+      .result-actions .btn { font-size: 11.5px; padding: 10px 6px; }
+      .gen-actions { flex-direction: column; }
+    }
+    @media (min-width: 501px) {
+      #app { border-left: 1px solid rgba(148, 163, 184, 0.08); border-right: 1px solid rgba(148, 163, 184, 0.08); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash" role="status" aria-label="Loading app">
+  <div class="splash-logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+      <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v7M14 20h7"/>
+    </svg>
+  </div>
+  <div class="splash-title">QR &amp; <span>Barcode</span> Scanner</div>
+  <div class="splash-sub">Premium scanning experience</div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v7M14 20h7"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Scanner Pro</h1>
+        <p>QR &amp; Barcode</p>
+      </div>
+    </div>
+    <button class="icon-btn" id="soundToggle" aria-label="Toggle sound" title="Sound on/off">
+      <svg id="soundIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- VIEWS -->
+  <main class="view-container">
+
+    <!-- ======== SCANNER VIEW ======== -->
+    <section class="view active" id="view-scan" aria-label="Scanner">
+      <div class="scanner-wrap">
+        <!-- Camera Stage -->
+        <div class="camera-stage" id="cameraStage">
+          <!-- IMPORTANT: #reader is the ONLY child that html5-qrcode will manage. It must stay empty. -->
+          <div id="reader" aria-label="Camera preview"></div>
+
+          <!-- Animated overlay -->
+          <div class="scan-overlay" aria-hidden="true">
+            <div class="scan-corner corner-tl"></div>
+            <div class="scan-corner corner-tr"></div>
+            <div class="scan-corner corner-bl"></div>
+            <div class="scan-corner corner-br"></div>
+            <div class="laser-line"></div>
+          </div>
+
+          <!-- Placeholder when no camera (sibling of #reader) -->
+          <div class="cam-placeholder" id="camPlaceholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <p>Tap "Start Camera" to begin scanning QR codes &amp; barcodes</p>
+          </div>
+
+          <!-- Loading skeleton (sibling of #reader) -->
+          <div class="cam-loading" id="camLoading">
+            <div class="spinner"></div>
+            <p>Starting camera…</p>
+          </div>
+
+          <!-- Permission denied (sibling of #reader) -->
+          <div class="perm-denied" id="permDenied">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <line x1="1" y1="1" x2="23" y2="23"/>
+            </svg>
+            <h3>Camera Access Denied</h3>
+            <p>Please allow camera access in your browser settings to scan codes.</p>
+            <button class="btn btn-primary" id="retryPermBtn" style="flex:0; padding:12px 28px;">Try Again</button>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="scan-controls">
+          <button class="btn btn-primary" id="toggleCamBtn" aria-label="Start camera">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <span id="toggleCamLabel">Start Camera</span>
+          </button>
+          <button class="btn btn-square" id="flipCamBtn" aria-label="Flip camera" title="Flip camera" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 4v6h6M23 20v-6h-6"/>
+              <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/>
+            </svg>
+          </button>
+          <button class="btn btn-square" id="torchBtn" aria-label="Toggle flashlight" title="Flashlight" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+          </button>
+          <button class="btn btn-square" id="uploadBtn" aria-label="Scan from file" title="Upload image">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Result Card -->
+        <div class="result-card" id="resultCard">
+          <div class="result-head">
+            <span class="result-type" id="resultType">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v7M14 20h7"/>
+              </svg>
+              <span id="resultTypeText">QR Code</span>
+            </span>
+            <button class="icon-btn-sm" id="dismissResult" aria-label="Dismiss result">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="result-content" id="resultContent" tabindex="0"></div>
+          <div class="result-actions">
+            <button class="btn btn-ghost" id="copyResultBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy
+            </button>
+            <button class="btn btn-ghost" id="openLinkBtn" style="display:none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              Open
+            </button>
+            <button class="btn btn-ghost" id="shareResultBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              Share
+            </button>
+            <button class="btn btn-ghost" id="saveResultBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              Save
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== GENERATOR VIEW ======== -->
+    <section class="view" id="view-generate" aria-label="Generator">
+      <div class="gen-wrap">
+        <!-- Segmented format selector -->
+        <div class="segmented" role="tablist" id="genFormatTabs">
+          <button class="seg-btn active" data-format="QR" role="tab" aria-selected="true">QR</button>
+          <button class="seg-btn" data-format="CODE128" role="tab" aria-selected="false">Code128</button>
+          <button class="seg-btn" data-format="EAN13" role="tab" aria-selected="false">EAN13</button>
+          <button class="seg-btn" data-format="UPC" role="tab" aria-selected="false">UPC</button>
+          <button class="seg-btn" data-format="CODE39" role="tab" aria-selected="false">Code39</button>
+        </div>
+
+        <!-- Input -->
+        <div>
+          <label class="field-label" for="genInput">Content</label>
+          <textarea id="genInput" placeholder="Enter text, URL, or numbers…" rows="3" aria-label="Content to encode"></textarea>
+          <div class="error-msg" id="genError">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span id="genErrorText"></span>
+          </div>
+        </div>
+
+        <!-- Preview -->
+        <div>
+          <label class="field-label">Live Preview</label>
+          <div class="preview-box" id="previewBox">
+            <div class="preview-placeholder" id="previewPlaceholder">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+              <span>Your code preview appears here</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Advanced toggle -->
+        <button class="advanced-toggle" id="advToggle" aria-expanded="false" aria-controls="advPanel">
+          <span>Customization</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="advanced-panel" id="advPanel">
+          <div class="advanced-inner">
+            <!-- QR options -->
+            <div id="qrOptions">
+              <div class="slider-row">
+                <label for="qrSize">Size</label>
+                <input type="range" id="qrSize" min="128" max="512" value="256" step="32">
+                <span class="slider-val" id="qrSizeVal">256</span>
+              </div>
+              <div class="select-row" style="margin-top:14px;">
+                <label for="qrEcc">Error Correction</label>
+                <select id="qrEcc">
+                  <option value="L">L – Low</option>
+                  <option value="M" selected>M – Medium</option>
+                  <option value="Q">Q – Quartile</option>
+                  <option value="H">H – High</option>
+                </select>
+              </div>
+              <div class="color-row" style="margin-top:14px;">
+                <div class="color-field">
+                  <label for="qrFg">Foreground</label>
+                  <input type="color" id="qrFg" value="#000000">
+                </div>
+                <div class="color-field">
+                  <label for="qrBg">Background</label>
+                  <input type="color" id="qrBg" value="#ffffff">
+                </div>
+              </div>
+            </div>
+            <!-- Barcode options -->
+            <div id="barcodeOptions" class="hidden">
+              <div class="slider-row">
+                <label for="bcWidth">Width</label>
+                <input type="range" id="bcWidth" min="1" max="4" value="2" step="0.5">
+                <span class="slider-val" id="bcWidthVal">2</span>
+              </div>
+              <div class="slider-row" style="margin-top:12px;">
+                <label for="bcHeight">Height</label>
+                <input type="range" id="bcHeight" min="40" max="160" value="80" step="10">
+                <span class="slider-val" id="bcHeightVal">80</span>
+              </div>
+              <div class="switch-row" style="margin-top:14px;">
+                <label for="bcDisplayValue">Show value</label>
+                <button class="switch on" id="bcDisplayValue" role="switch" aria-checked="true" aria-label="Display value on barcode"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="gen-actions">
+          <button class="btn btn-ghost" id="copyImgBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy
+          </button>
+          <button class="btn btn-ghost" id="shareImgBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            Share
+          </button>
+          <button class="btn btn-download" id="downloadBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== HISTORY VIEW ======== -->
+    <section class="view" id="view-history" aria-label="History">
+      <div class="history-wrap">
+        <div class="search-bar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="historySearch" placeholder="Search history…" aria-label="Search history">
+        </div>
+        <div class="history-head">
+          <h2>Recent</h2>
+          <button class="btn-text" id="clearAllBtn">Clear All</button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+        <div class="empty-state" id="historyEmpty" style="display:none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
+            <circle cx="15" cy="15" r="3"/><line x1="17.5" y1="17.5" x2="21" y2="21"/>
+          </svg>
+          <h3>No history yet</h3>
+          <p>Your scanned and generated codes will appear here. Start scanning to build your collection!</p>
+          <button class="btn btn-primary" id="emptyScanBtn" style="flex:0; padding:12px 28px;">Start Scanning</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <div class="nav-inner">
+      <div class="nav-indicator" id="navIndicator"></div>
+      <button class="nav-tab active" data-view="scan" aria-label="Scanner tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        <span>Scan</span>
+      </button>
+      <button class="nav-tab" data-view="generate" aria-label="Generator tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        <span>Generate</span>
+      </button>
+      <button class="nav-tab" data-view="history" aria-label="History tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>History</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+<!-- CONFIRM DIALOG -->
+<div class="dialog-overlay" id="dialogOverlay">
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogDesc">
+    <h3 id="dialogTitle">Clear all history?</h3>
+    <p id="dialogDesc">This action cannot be undone. All scanned and generated codes will be permanently removed.</p>
+    <div class="dialog-actions">
+      <button class="btn btn-ghost" id="dialogCancel">Cancel</button>
+      <button class="btn btn-danger" id="dialogConfirm">Clear All</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFETTI -->
+<canvas id="confetti-canvas"></canvas>
+
+<!-- LIBRARIES -->
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+<script>
+/* ============================================================
+   QR & BARCODE SCANNER PRO — Vanilla JS Application
+   Modular IIFE pattern
+   ============================================================ */
+(function () {
+  'use strict';
+
+  /* ---------- Utility helpers ---------- */
+  const $ = (sel, ctx = document) => ctx.querySelector(sel);
+  const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+
+  function debounce(fn, ms) {
+    let t;
+    return function (...args) {
+      clearTimeout(t);
+      t = setTimeout(() => fn.apply(this, args), ms);
+    };
+  }
+
+  function relativeTime(ts) {
+    const diff = Math.floor((Date.now() - ts) / 1000);
+    if (diff < 5) return 'just now';
+    if (diff < 60) return diff + 's ago';
+    if (diff < 3600) return Math.floor(diff / 60) + ' min ago';
+    if (diff < 86400) return Math.floor(diff / 3600) + ' hr ago';
+    if (diff < 604800) return Math.floor(diff / 86400) + 'd ago';
+    return new Date(ts).toLocaleDateString();
+  }
+
+  function isURL(str) {
+    try {
+      const u = new URL(str);
+      return u.protocol === 'http:' || u.protocol === 'https:';
+    } catch (e) { return false; }
+  }
+
+  /* ---------- Toast ---------- */
+  const Toast = (() => {
+    const container = $('#toastContainer');
+    const ICONS = {
+      success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+      error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+      info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'
+    };
+    function show(msg, type = 'info', duration = 2600) {
+      const el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.innerHTML = (ICONS[type] || ICONS.info) + '<span>' + msg + '</span>';
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('out');
+        setTimeout(() => el.remove(), 300);
+      }, duration);
+    }
+    return { show };
+  })();
+
+  /* ---------- Sound (Web Audio) ---------- */
+  const Sound = (() => {
+    let ctx = null;
+    let enabled = true;
+    try {
+      const saved = localStorage.getItem('scanner_sound');
+      if (saved !== null) enabled = saved === '1';
+    } catch (e) {}
+    function ensureCtx() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+    function beep() {
+      if (!enabled) return;
+      const ac = ensureCtx();
+      if (!ac) return;
+      try {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.type = 'sine';
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.0001, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.18, ac.currentTime + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.18);
+        osc.start(ac.currentTime);
+        osc.stop(ac.currentTime + 0.2);
+        setTimeout(() => {
+          try {
+            const osc2 = ac.createOscillator(); const g2 = ac.createGain();
+            osc2.connect(g2); g2.connect(ac.destination);
+            osc2.type = 'sine'; osc2.frequency.value = 1320;
+            g2.gain.setValueAtTime(0.0001, ac.currentTime);
+            g2.gain.exponentialRampToValueAtTime(0.14, ac.currentTime + 0.012);
+            g2.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.15);
+            osc2.start(ac.currentTime); osc2.stop(ac.currentTime + 0.18);
+          } catch (e) {}
+        }, 90);
+      } catch (e) {}
+    }
+    function setEnabled(v) {
+      enabled = v;
+      try { localStorage.setItem('scanner_sound', v ? '1' : '0'); } catch (e) {}
+      updateIcon();
+    }
+    function toggle() { setEnabled(!enabled); return enabled; }
+    function updateIcon() {
+      const icon = $('#soundIcon');
+      if (!icon) return;
+      if (enabled) {
+        icon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"/>';
+      } else {
+        icon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+      }
+      const btn = $('#soundToggle');
+      if (btn) btn.classList.toggle('active', !enabled);
+    }
+    return { beep, toggle, updateIcon };
+  })();
+
+  /* ---------- Ripple ---------- */
+  function attachRipple(el) {
+    el.addEventListener('pointerdown', function (e) {
+      const rect = el.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      const x = (e.clientX || rect.left + rect.width / 2) - rect.left - size / 2;
+      const y = (e.clientY || rect.top + rect.height / 2) - rect.top - size / 2;
+      const ripple = document.createElement('span');
+      ripple.className = 'ripple';
+      ripple.style.width = ripple.style.height = size + 'px';
+      ripple.style.left = x + 'px';
+      ripple.style.top = y + 'px';
+      el.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 650);
+    });
+  }
+
+  /* ---------- History Store ---------- */
+  const History = (() => {
+    const KEY = 'scanner_history_v1';
+    const MAX = 100;
+    let items = [];
+    function load() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) items = parsed.filter(x => x && x.content);
+        }
+      } catch (e) { items = []; }
+      return items;
+    }
+    function persist() {
+      try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {}
+    }
+    function add(item) {
+      if (!item || !item.content) return null;
+      const entry = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        content: String(item.content),
+        type: item.type || 'QR',
+        source: item.source || 'scan',
+        timestamp: item.timestamp || Date.now()
+      };
+      items.unshift(entry);
+      if (items.length > MAX) items = items.slice(0, MAX);
+      persist();
+      return entry;
+    }
+    function remove(id) {
+      items = items.filter(x => x.id !== id);
+      persist();
+    }
+    function clear() {
+      items = [];
+      persist();
+    }
+    function getAll() { return items.slice(); }
+    function count() { return items.length; }
+    return { load, add, remove, clear, getAll, count };
+  })();
+
+  /* ---------- Confetti (lightweight canvas) ---------- */
+  const Confetti = (() => {
+    const canvas = $('#confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let running = false;
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    function spawn() {
+      const colors = ['#3b82f6', '#06b6d4', '#8b5cf6', '#f59e0b', '#ec4899', '#34d399'];
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight * 0.4;
+      for (let i = 0; i < 80; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 4 + Math.random() * 9;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 3,
+          size: 4 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI,
+          vr: (Math.random() - 0.5) * 0.3,
+          life: 1
+        });
+      }
+    }
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.vy += 0.22;
+        p.vx *= 0.99;
+        p.x += p.vx; p.y += p.vy;
+        p.rot += p.vr;
+        p.life -= 0.008;
+        if (p.life <= 0 || p.y > canvas.height + 50) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        ctx.restore();
+      }
+      if (particles.length > 0) {
+        requestAnimationFrame(tick);
+      } else {
+        running = false;
+        canvas.style.display = 'none';
+      }
+    }
+    function fire() {
+      resize();
+      canvas.style.display = 'block';
+      spawn();
+      if (!running) { running = true; tick(); }
+    }
+    window.addEventListener('resize', debounce(resize, 200));
+    return { fire };
+  })();
+
+  /* ---------- Clipboard helper ---------- */
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  async function copyCanvas(canvas) {
+    if (!canvas) return false;
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+        if (!blob) return false;
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  /* ============================================================
+     NAVIGATION
+     ============================================================ */
+  const Nav = (() => {
+    const tabs = $$('.nav-tab');
+    const indicator = $('#navIndicator');
+    const views = {
+      scan: $('#view-scan'),
+      generate: $('#view-generate'),
+      history: $('#view-history')
+    };
+    let current = 'scan';
+
+    function moveIndicator(tab) {
+      const inner = tab.parentElement;
+      const innerRect = inner.getBoundingClientRect();
+      const tabRect = tab.getBoundingClientRect();
+      indicator.style.width = tabRect.width + 'px';
+      indicator.style.transform = 'translateX(' + (tabRect.left - innerRect.left - 8) + 'px)';
+    }
+
+    function show(name) {
+      if (!views[name]) return;
+      current = name;
+      Object.keys(views).forEach(k => {
+        views[k].classList.toggle('active', k === name);
+      });
+      tabs.forEach(t => {
+        const active = t.dataset.view === name;
+        t.classList.toggle('active', active);
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      const activeTab = tabs.find(t => t.dataset.view === name);
+      if (activeTab) moveIndicator(activeTab);
+      if (name === 'history') HistoryUI.render();
+      if (name === 'generate') Generator.scheduleRender();
+    }
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => show(tab.dataset.view));
+    });
+
+    window.addEventListener('resize', debounce(() => {
+      const activeTab = tabs.find(t => t.dataset.view === current);
+      if (activeTab) moveIndicator(activeTab);
+    }, 150));
+
+    requestAnimationFrame(() => {
+      const activeTab = tabs.find(t => t.dataset.view === current);
+      if (activeTab) moveIndicator(activeTab);
+    });
+
+    return { show };
+  })();
+
+  /* ============================================================
+     SCANNER MODULE
+     ============================================================ */
+  const Scanner = (() => {
+    let html5Qr = null;
+    let running = false;
+    let currentFacing = 'environment';
+    let torchOn = false;
+    let torchSupported = false;
+    let startInProgress = false;
+    let lastScanned = null;
+    let scanLocked = false;
+
+    const stage = $('#cameraStage');
+    const readerEl = $('#reader');
+    const placeholder = $('#camPlaceholder');
+    const loading = $('#camLoading');
+    const permDenied = $('#permDenied');
+    const toggleBtn = $('#toggleCamBtn');
+    const toggleLabel = $('#toggleCamLabel');
+    const flipBtn = $('#flipCamBtn');
+    const torchBtn = $('#torchBtn');
+    const uploadBtn = $('#uploadBtn');
+    const resultCard = $('#resultCard');
+    const resultContent = $('#resultContent');
+    const resultTypeText = $('#resultTypeText');
+    const dismissBtn = $('#dismissResult');
+
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = 'image/*';
+    fileInput.style.display = 'none';
+    document.body.appendChild(fileInput);
+
+    function libReady() {
+      return typeof Html5Qrcode !== 'undefined';
+    }
+
+    function setLoading(v) { loading.classList.toggle('show', v); }
+    function setPermDenied(v) { permDenied.classList.toggle('show', v); }
+    function setPlaceholder(v) { placeholder.style.display = v ? 'flex' : 'none'; }
+
+    function updateToggleUI() {
+      if (running) {
+        toggleLabel.textContent = 'Stop Camera';
+        toggleBtn.setAttribute('aria-label', 'Stop camera');
+        toggleBtn.classList.add('on');
+        flipBtn.disabled = false;
+        torchBtn.disabled = !torchSupported;
+        setPlaceholder(false);
+      } else {
+        toggleLabel.textContent = 'Start Camera';
+        toggleBtn.setAttribute('aria-label', 'Start camera');
+        toggleBtn.classList.remove('on');
+        flipBtn.disabled = true;
+        torchBtn.disabled = true;
+        setPlaceholder(true);
+        torchOn = false;
+        torchBtn.classList.remove('on');
+      }
+    }
+
+    function stopCamera() {
+      if (!html5Qr) { running = false; updateToggleUI(); return; }
+      setLoading(true);
+      html5Qr.stop().then(() => {
+        try { html5Qr.clear(); } catch (e) {}
+        running = false;
+        setLoading(false);
+        updateToggleUI();
+        setPermDenied(false);
+      }).catch(() => {
+        running = false;
+        setLoading(false);
+        updateToggleUI();
+      });
+    }
+
+    function startCamera(facing) {
+      if (!libReady()) {
+        Toast.show('Scanner library failed to load. Check connection.', 'error');
+        return;
+      }
+      if (startInProgress) return;
+      startInProgress = true;
+      setPermDenied(false);
+      setLoading(true);
+
+      if (!html5Qr) {
+        try {
+          // html5-qrcode wipes #reader's innerHTML on start. That's fine because #reader is empty.
+          html5Qr = new Html5Qrcode('reader', { verbose: false });
+        } catch (e) {
+          setLoading(false);
+          setPermDenied(true);
+          startInProgress = false;
+          return;
+        }
+      }
+
+      const config = {
+        fps: 10,
+        qrbox: (vw, vh) => {
+          const m = Math.min(vw, vh);
+          const s = Math.floor(m * 0.68);
+          return { width: s, height: s };
+        },
+        aspectRatio: 1.0,
+        disableFlip: false
+      };
+
+      html5Qr.start(
+        { facingMode: facing || currentFacing },
+        config,
+        onScanSuccess,
+        () => {}
+      ).then(() => {
+        running = true;
+        startInProgress = false;
+        setLoading(false);
+        updateToggleUI();
+        try {
+          const caps = html5Qr.getRunningTrackCapabilities();
+          torchSupported = !!(caps && typeof caps.torch === 'boolean');
+          if (torchSupported) torchBtn.disabled = false;
+        } catch (e) { torchSupported = false; }
+      }).catch(err => {
+        running = false;
+        startInProgress = false;
+        setLoading(false);
+        setPlaceholder(true);
+        const msg = String(err && err.message ? err.message : err);
+        if (/permission|denied|notallowed/i.test(msg)) {
+          setPermDenied(true);
+        } else if (/notfound|no camera|devices/i.test(msg)) {
+          setPermDenied(true);
+          Toast.show('No camera found on this device.', 'error');
+        } else {
+          setPermDenied(true);
+          Toast.show('Could not start camera: ' + msg.slice(0, 60), 'error');
+        }
+        updateToggleUI();
+      });
+    }
+
+    function toggleCamera() {
+      if (running) stopCamera();
+      else { currentFacing = 'environment'; startCamera(currentFacing); }
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+      if (scanLocked) return;
+      scanLocked = true;
+      let type = 'QR';
+      try {
+        const fmt = decodedResult && decodedResult.result && decodedResult.result.format;
+        if (fmt) {
+          const f = String(fmt.formatName || fmt).toUpperCase();
+          if (/EAN_?13/.test(f)) type = 'EAN13';
+          else if (/EAN_?8/.test(f)) type = 'EAN8';
+          else if (/CODE_?128/.test(f)) type = 'CODE128';
+          else if (/UPC/.test(f)) type = 'UPC';
+          else if (/CODE_?39/.test(f)) type = 'CODE39';
+          else if (/QR/.test(f)) type = 'QR';
+          else type = f.replace(/_/g, '');
+        }
+      } catch (e) {}
+      handleSuccessfulScan(decodedText, type);
+      setTimeout(() => { scanLocked = false; }, 1500);
+    }
+
+    function handleSuccessfulScan(text, type) {
+      try { if (navigator.vibrate) navigator.vibrate([40, 30, 60]); } catch (e) {}
+      Sound.beep();
+      Confetti.fire();
+      showResult(text, type);
+      History.add({ content: text, type: type, source: 'scan' });
+      Toast.show('Saved to history', 'success');
+    }
+
+    let lastResultText = '';
+    function showResult(text, type) {
+      lastResultText = text;
+      resultContent.textContent = text;
+      resultTypeText.textContent = type;
+      resultCard.classList.add('show');
+      const openBtn = $('#openLinkBtn');
+      if (isURL(text)) openBtn.style.display = '';
+      else openBtn.style.display = 'none';
+    }
+
+    function hideResult() {
+      resultCard.classList.remove('show');
+      lastResultText = '';
+    }
+
+    function scanFromFile(file) {
+      if (!file) return;
+      if (!libReady()) { Toast.show('Scanner library not loaded.', 'error'); return; }
+      const tempId = 'file-reader-temp';
+      let tempEl = document.getElementById(tempId);
+      if (tempEl) tempEl.remove();
+      tempEl = document.createElement('div');
+      tempEl.id = tempId;
+      tempEl.style.display = 'none';
+      document.body.appendChild(tempEl);
+      try {
+        const fileScanner = new Html5Qrcode(tempId, { verbose: false });
+        setLoading(true);
+        fileScanner.scanFile(file, true).then(decodedText => {
+          setLoading(false);
+          handleSuccessfulScan(decodedText, 'QR');
+          try { fileScanner.clear(); } catch (e) {}
+          tempEl.remove();
+        }).catch(() => {
+          setLoading(false);
+          try { fileScanner.clear(); } catch (e) {}
+          tempEl.remove();
+          Toast.show('No code found in image.', 'error');
+        });
+      } catch (e) {
+        setLoading(false);
+        tempEl.remove();
+        Toast.show('Could not scan image.', 'error');
+      }
+    }
+
+    function flipCamera() {
+      if (!running) return;
+      const newFacing = currentFacing === 'environment' ? 'user' : 'environment';
+      stopCamera();
+      setTimeout(() => { currentFacing = newFacing; startCamera(newFacing); }, 400);
+    }
+
+    function toggleTorch() {
+      if (!html5Qr || !running) return;
+      torchOn = !torchOn;
+      try {
+        html5Qr.applyVideoConstraints({ advanced: [{ torch: torchOn }] })
+          .then(() => torchBtn.classList.toggle('on', torchOn))
+          .catch(() => { torchOn = false; Toast.show('Torch not supported.', 'error'); });
+      } catch (e) { torchOn = false; Toast.show('Torch unavailable.', 'error'); }
+    }
+
+    toggleBtn.addEventListener('click', toggleCamera);
+    flipBtn.addEventListener('click', flipCamera);
+    torchBtn.addEventListener('click', toggleTorch);
+    uploadBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', e => {
+      const f = e.target.files && e.target.files[0];
+      scanFromFile(f);
+      fileInput.value = '';
+    });
+    $('#retryPermBtn').addEventListener('click', () => { setPermDenied(false); startCamera(currentFacing); });
+    dismissBtn.addEventListener('click', hideResult);
+
+    $('#copyResultBtn').addEventListener('click', async () => {
+      if (!lastResultText) return;
+      const ok = await copyText(lastResultText);
+      Toast.show(ok ? 'Copied to clipboard' : 'Copy failed', ok ? 'success' : 'error');
+    });
+    $('#openLinkBtn').addEventListener('click', () => {
+      if (lastResultText && isURL(lastResultText)) window.open(lastResultText, '_blank', 'noopener');
+    });
+    $('#shareResultBtn').addEventListener('click', async () => {
+      if (!lastResultText) return;
+      if (navigator.share) {
+        try { await navigator.share({ text: lastResultText }); Toast.show('Shared', 'success'); }
+        catch (e) { if (e && e.name !== 'AbortError') Toast.show('Share failed', 'error'); }
+      } else Toast.show('Share not supported on this device', 'info');
+    });
+    $('#saveResultBtn').addEventListener('click', () => {
+      if (!lastResultText) return;
+      History.add({ content: lastResultText, type: resultTypeText.textContent, source: 'scan' });
+      Toast.show('Saved to history', 'success');
+    });
+
+    [toggleBtn, flipBtn, torchBtn, uploadBtn].forEach(attachRipple);
+
+    window.addEventListener('beforeunload', () => {
+      if (html5Qr && running) { try { html5Qr.stop(); } catch (e) {} }
+    });
+
+    return { hideResult };
+  })();
+
+  /* ============================================================
+     GENERATOR MODULE
+     ============================================================ */
+  const Generator = (() => {
+    const input = $('#genInput');
+    const previewBox = $('#previewBox');
+    const placeholder = $('#previewPlaceholder');
+    const errorEl = $('#genError');
+    const errorText = $('#genErrorText');
+    const formatTabs = $$('#genFormatTabs .seg-btn');
+    const qrOptions = $('#qrOptions');
+    const barcodeOptions = $('#barcodeOptions');
+    const advToggle = $('#advToggle');
+    const advPanel = $('#advPanel');
+    const downloadBtn = $('#downloadBtn');
+    const copyImgBtn = $('#copyImgBtn');
+    const shareImgBtn = $('#shareImgBtn');
+
+    const qrSize = $('#qrSize');
+    const qrSizeVal = $('#qrSizeVal');
+    const qrEcc = $('#qrEcc');
+    const qrFg = $('#qrFg');
+    const qrBg = $('#qrBg');
+
+    const bcWidth = $('#bcWidth');
+    const bcWidthVal = $('#bcWidthVal');
+    const bcHeight = $('#bcHeight');
+    const bcHeightVal = $('#bcHeightVal');
+    const bcDisplayValue = $('#bcDisplayValue');
+
+    let currentFormat = 'QR';
+    let lastCanvas = null;
+    let lastValid = false;
+
+    function libReady() {
+      return { qr: typeof QRCode !== 'undefined', bc: typeof JsBarcode !== 'undefined' };
+    }
+
+    function clearPreview() {
+      Array.from(previewBox.children).forEach(c => { if (c !== placeholder) c.remove(); });
+      placeholder.style.display = 'flex';
+      lastCanvas = null;
+      lastValid = false;
+    }
+
+    function showPlaceholder(text) {
+      clearPreview();
+      placeholder.querySelector('span').textContent = text || 'Your code preview appears here';
+    }
+
+    function showError(msg) {
+      errorText.textContent = msg;
+      errorEl.classList.add('show');
+      lastValid = false;
+    }
+    function hideError() { errorEl.classList.remove('show'); }
+
+    function validateContent(content, format) {
+      if (!content) return { ok: false, msg: '' };
+      if (format === 'EAN13') {
+        if (!/^\d{12,13}$/.test(content)) return { ok: false, msg: 'EAN13 requires exactly 12 or 13 digits.' };
+      } else if (format === 'UPC') {
+        if (!/^\d{11,12}$/.test(content)) return { ok: false, msg: 'UPC requires exactly 11 or 12 digits.' };
+      } else if (format === 'CODE128') {
+        if (!/^[\x20-\x7E]+$/.test(content)) return { ok: false, msg: 'Code128 supports printable ASCII only.' };
+      } else if (format === 'CODE39') {
+        if (!/^[0-9A-Z\-. $/+%]+$/i.test(content)) return { ok: false, msg: 'Code39 supports A-Z, 0-9 and - . $ / + % space.' };
+      }
+      return { ok: true };
+    }
+
+    // FIXED: Use qrcodejs API properly. It renders into a container, not a canvas we pass in.
+    function renderQR(content) {
+      const lib = libReady();
+      if (!lib.qr) { showError('QR library not loaded. Check connection.'); return; }
+
+      const size = parseInt(qrSize.value, 10) || 256;
+      const eccMap = { L: 1, M: 0, Q: 3, H: 2 }; // qrcodejs CorrectLevel: M=0,L=1,H=2,Q=3
+      const ecc = eccMap[qrEcc.value] !== undefined ? eccMap[qrEcc.value] : 0;
+      const fg = qrFg.value || '#000000';
+      const bg = qrBg.value || '#ffffff';
+
+      placeholder.style.display = 'none';
+      Array.from(previewBox.children).forEach(c => { if (c !== placeholder) c.remove(); });
+
+      const holder = document.createElement('div');
+      holder.style.cssText = 'display:flex;justify-content:center;align-items:center;';
+      previewBox.appendChild(holder);
+
+      try {
+        new QRCode(holder, {
+          text: content,
+          width: size,
+          height: size,
+          colorDark: fg,
+          colorLight: bg,
+          correctLevel: ecc
+        });
+      } catch (e) {
+        showError('QR generation failed: ' + (e.message || 'invalid content'));
+        clearPreview();
+        return;
+      }
+
+      // qrcodejs renders a <canvas> (or <img> on some browsers). Grab it.
+      const srcCanvas = holder.querySelector('canvas');
+      const srcImg = holder.querySelector('img');
+
+      function finalizeFromCanvas(c) {
+        const out = document.createElement('canvas');
+        out.width = size; out.height = size;
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(c, 0, 0, size, size);
+        lastCanvas = out;
+        lastValid = true;
+        hideError();
+      }
+
+      if (srcCanvas) {
+        finalizeFromCanvas(srcCanvas);
+      } else if (srcImg) {
+        if (srcImg.complete && srcImg.naturalWidth) finalizeFromCanvas(srcImg);
+        else {
+          srcImg.onload = () => finalizeFromCanvas(srcImg);
+          srcImg.onerror = () => { showError('Could not render QR.'); clearPreview(); };
+        }
+      } else {
+        showError('QR renderer produced no output.');
+        clearPreview();
+      }
+    }
+
+    function renderBarcode(content, format) {
+      const lib = libReady();
+      if (!lib.bc) { showError('Barcode library not loaded. Check connection.'); return; }
+      const fmt = format === 'CODE128' ? 'CODE128' : format === 'EAN13' ? 'EAN13' : format === 'UPC' ? 'UPC' : 'CODE39';
+      const w = parseFloat(bcWidth.value) || 2;
+      const h = parseInt(bcHeight.value, 10) || 80;
+      const displayValue = bcDisplayValue.classList.contains('on');
+
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      placeholder.style.display = 'none';
+      Array.from(previewBox.children).forEach(c => { if (c !== placeholder) c.remove(); });
+      previewBox.appendChild(svg);
+
+      try {
+        JsBarcode(svg, content, {
+          format: fmt,
+          width: w,
+          height: h,
+          displayValue: displayValue,
+          margin: 10,
+          lineColor: '#000',
+          background: '#ffffff',
+          font: 'Inter',
+          fontSize: 14,
+          textMargin: 6
+        });
+        const serializer = new XMLSerializer();
+        const svgStr = serializer.serializeToString(svg);
+        const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          const scale = 2;
+          c.width = img.width * scale || 400;
+          c.height = img.height * scale || 200;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          lastCanvas = c;
+          lastValid = true;
+          hideError();
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); showError('Could not render barcode.'); };
+        img.src = url;
+      } catch (e) {
+        showError('Barcode generation failed: ' + (e.message || 'Invalid content for this format.'));
+        clearPreview();
+      }
+    }
+
+    let renderTimer = null;
+    function render() {
+      const content = input.value.trim();
+      hideError();
+      if (!content) { showPlaceholder(); return; }
+      const val = validateContent(content, currentFormat);
+      if (!val.ok) { showError(val.msg); showPlaceholder('Fix the error to see preview'); return; }
+      if (currentFormat === 'QR') renderQR(content);
+      else renderBarcode(content, currentFormat);
+    }
+
+    function scheduleRender() { clearTimeout(renderTimer); renderTimer = setTimeout(render, 300); }
+
+    function switchFormat(fmt) {
+      currentFormat = fmt;
+      formatTabs.forEach(b => {
+        const active = b.dataset.format === fmt;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      if (fmt === 'QR') { qrOptions.classList.remove('hidden'); barcodeOptions.classList.add('hidden'); }
+      else { qrOptions.classList.add('hidden'); barcodeOptions.classList.remove('hidden'); }
+      scheduleRender();
+    }
+
+    advToggle.addEventListener('click', () => {
+      const open = advPanel.classList.toggle('open');
+      advToggle.classList.toggle('open', open);
+      advToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+
+    qrSize.addEventListener('input', () => { qrSizeVal.textContent = qrSize.value; scheduleRender(); });
+    qrEcc.addEventListener('change', scheduleRender);
+    qrFg.addEventListener('input', scheduleRender);
+    qrBg.addEventListener('input', scheduleRender);
+
+    bcWidth.addEventListener('input', () => { bcWidthVal.textContent = bcWidth.value; scheduleRender(); });
+    bcHeight.addEventListener('input', () => { bcHeightVal.textContent = bcHeight.value; scheduleRender(); });
+    bcDisplayValue.addEventListener('click', () => {
+      const on = bcDisplayValue.classList.toggle('on');
+      bcDisplayValue.setAttribute('aria-checked', on ? 'true' : 'false');
+      scheduleRender();
+    });
+
+    input.addEventListener('input', scheduleRender);
+    input.addEventListener('paste', () => setTimeout(scheduleRender, 0));
+
+    formatTabs.forEach(btn => btn.addEventListener('click', () => switchFormat(btn.dataset.format)));
+
+    function saveToHistory() {
+      const content = input.value.trim();
+      if (!content || !lastValid) return;
+      History.add({ content, type: currentFormat, source: 'generate' });
+      Toast.show('Saved to history', 'success');
+    }
+
+    // WebView-friendly PNG download. Avoid Blob/toBlob URLs here because
+    // some Android HTML-to-APK WebViews hang while handling them.
+    downloadBtn.addEventListener('click', () => {
+      if (!lastValid || !lastCanvas) {
+        Toast.show('Pehle QR ya Barcode generate karein', 'error');
+        return;
+      }
+
+      let link;
+      try {
+        const isQr = currentFormat === 'QR';
+        const fileName = isQr ? 'QR.png' : 'Barcode.png';
+        const dataUrl = lastCanvas.toDataURL('image/png');
+        if (!dataUrl || dataUrl === 'data:,') throw new Error('Empty image data');
+
+        link = document.createElement('a');
+        link.href = dataUrl;
+        link.setAttribute('download', fileName);
+        link.setAttribute('rel', 'noopener');
+        link.style.position = 'fixed';
+        link.style.left = '-9999px';
+        document.body.appendChild(link);
+        link.click();
+
+        // Delay cleanup: immediate removal can cancel downloads in Android WebView.
+        window.setTimeout(() => {
+          if (link && link.parentNode) link.parentNode.removeChild(link);
+        }, 1500);
+
+        saveToHistory();
+        Toast.show(fileName + ' download request sent', 'success', 3500);
+      } catch (e) {
+        console.error('PNG download failed:', e);
+        if (link && link.parentNode) link.parentNode.removeChild(link);
+        Toast.show('Download is not supported by this app WebView. HopWeb needs native Gallery-save support.', 'error', 5000);
+      }
+    });
+
+    copyImgBtn.addEventListener('click', async () => {
+      if (!lastValid || !lastCanvas) { Toast.show('Generate a valid code first', 'error'); return; }
+      const ok = await copyCanvas(lastCanvas);
+      Toast.show(ok ? 'Image copied to clipboard' : 'Copy image not supported', ok ? 'success' : 'error');
+      if (ok) saveToHistory();
+    });
+
+    shareImgBtn.addEventListener('click', async () => {
+      if (!lastValid || !lastCanvas) { Toast.show('Generate a valid code first', 'error'); return; }
+      try {
+        const blob = await new Promise(res => lastCanvas.toBlob(res, 'image/png'));
+        if (!blob) throw new Error('no blob');
+        if (navigator.share && navigator.canShare) {
+          const file = new File([blob], 'code.png', { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: 'Generated Code' });
+            Toast.show('Shared', 'success'); saveToHistory(); return;
+          }
+        }
+        if (navigator.share) {
+          await navigator.share({ text: input.value.trim(), title: 'Generated Code' });
+          Toast.show('Shared', 'success'); saveToHistory();
+        } else Toast.show('Share not supported', 'info');
+      } catch (e) { if (e && e.name !== 'AbortError') Toast.show('Share failed', 'error'); }
+    });
+
+    [downloadBtn, copyImgBtn, shareImgBtn].forEach(attachRipple);
+
+    switchFormat('QR');
+
+    setTimeout(() => {
+      const lib = libReady();
+      if (!lib.qr) showError('QR library not loaded — check connection');
+      else if (!lib.bc) showError('Barcode library not loaded — check connection');
+    }, 1500);
+
+    return { scheduleRender };
+  })();
+
+  /* ============================================================
+     HISTORY UI MODULE
+     ============================================================ */
+  const HistoryUI = (() => {
+    const listEl = $('#historyList');
+    const emptyEl = $('#historyEmpty');
+    const searchInput = $('#historySearch');
+    const clearAllBtn = $('#clearAllBtn');
+
+    const dialogOverlay = $('#dialogOverlay');
+    const dialogCancel = $('#dialogCancel');
+    const dialogConfirm = $('#dialogConfirm');
+    let pendingConfirm = null;
+
+    function openDialog(title, desc, onConfirm) {
+      $('#dialogTitle').textContent = title;
+      $('#dialogDesc').textContent = desc;
+      pendingConfirm = onConfirm;
+      dialogOverlay.classList.add('show');
+      setTimeout(() => dialogConfirm.focus(), 50);
+    }
+    function closeDialog() { dialogOverlay.classList.remove('show'); pendingConfirm = null; }
+    dialogCancel.addEventListener('click', closeDialog);
+    dialogOverlay.addEventListener('click', (e) => { if (e.target === dialogOverlay) closeDialog(); });
+    dialogConfirm.addEventListener('click', () => { if (typeof pendingConfirm === 'function') pendingConfirm(); closeDialog(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dialogOverlay.classList.contains('show')) closeDialog(); });
+
+    function iconFor(source) {
+      if (source === 'scan') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>';
+    }
+
+    function makeItem(entry) {
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      div.dataset.id = entry.id;
+      div.setAttribute('role', 'button');
+      div.setAttribute('tabindex', '0');
+      div.innerHTML =
+        '<div class="history-icon ' + (entry.source === 'scan' ? 'scan' : 'gen') + '">' + iconFor(entry.source) + '</div>' +
+        '<div class="history-body">' +
+          '<div class="history-content">' + escapeHtml(entry.content) + '</div>' +
+          '<div class="history-meta">' +
+            '<span class="type-badge">' + escapeHtml(entry.type) + '</span>' +
+            '<span>' + relativeTime(entry.timestamp) + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="history-actions">' +
+          '<button class="icon-btn-sm copy" aria-label="Copy content" title="Copy">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+          '</button>' +
+          '<button class="icon-btn-sm del" aria-label="Delete item" title="Delete">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>' +
+          '</button>' +
+        '</div>';
+
+      div.querySelector('.copy').addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const ok = await copyText(entry.content);
+        Toast.show(ok ? 'Copied' : 'Copy failed', ok ? 'success' : 'error');
+      });
+
+      div.querySelector('.del').addEventListener('click', (e) => {
+        e.stopPropagation();
+        History.remove(entry.id);
+        Toast.show('Deleted', 'info');
+        render();
+      });
+
+      function activate() {
+        if (isURL(entry.content)) window.open(entry.content, '_blank', 'noopener');
+        else copyText(entry.content).then(ok => Toast.show(ok ? 'Copied to clipboard' : 'Copy failed', ok ? 'success' : 'error'));
+      }
+      div.addEventListener('click', activate);
+      div.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); } });
+
+      return div;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function render() {
+      const query = (searchInput.value || '').trim().toLowerCase();
+      const all = History.getAll();
+      const filtered = query ? all.filter(x => x.content.toLowerCase().includes(query) || x.type.toLowerCase().includes(query)) : all;
+
+      listEl.innerHTML = '';
+      if (filtered.length === 0) {
+        emptyEl.style.display = 'flex';
+        clearAllBtn.disabled = true; clearAllBtn.style.opacity = '0.4';
+      } else {
+        emptyEl.style.display = 'none';
+        clearAllBtn.disabled = false; clearAllBtn.style.opacity = '1';
+        filtered.forEach(entry => listEl.appendChild(makeItem(entry)));
+      }
+    }
+
+    searchInput.addEventListener('input', debounce(render, 200));
+
+    clearAllBtn.addEventListener('click', () => {
+      if (History.count() === 0) return;
+      openDialog('Clear all history?', 'This action cannot be undone. All ' + History.count() + ' items will be permanently removed.', () => {
+        History.clear(); render(); Toast.show('History cleared', 'info');
+      });
+    });
+
+    $('#emptyScanBtn').addEventListener('click', () => Nav.show('scan'));
+
+    History.load();
+
+    return { render };
+  })();
+
+  /* ---------- SOUND TOGGLE ---------- */
+  $('#soundToggle').addEventListener('click', () => {
+    const on = Sound.toggle();
+    Toast.show(on ? 'Sound on' : 'Sound muted', 'info');
+  });
+
+  /* ---------- BOOT ---------- */
+  function boot() {
+    const splash = $('#splash');
+    setTimeout(() => splash.classList.add('hidden'), 1500);
+    Sound.updateIcon();
+
+    $$('.btn, .nav-tab, .icon-btn, .seg-btn').forEach(el => {
+      if (!el.classList.contains('ripple-attached')) {
+        attachRipple(el);
+        el.classList.add('ripple-attached');
+      }
+    });
+
+    requestAnimationFrame(() => {
+      const activeTab = $('.nav-tab.active');
+      if (activeTab) {
+        const inner = activeTab.parentElement;
+        const innerRect = inner.getBoundingClientRect();
+        const tabRect = activeTab.getBoundingClientRect();
+        const ind = $('#navIndicator');
+        ind.style.width = tabRect.width + 'px';
+        ind.style.transform = 'translateX(' + (tabRect.left - innerRect.left - 8) + 'px)';
+      }
+    });
+
+    setTimeout(() => {
+      if (typeof Html5Qrcode === 'undefined') Toast.show('Scanner library unavailable — check connection', 'error', 4000);
+      if (typeof QRCode === 'undefined') Toast.show('QR generator library unavailable', 'error', 4000);
+      if (typeof JsBarcode === 'undefined') Toast.show('Barcode generator library unavailable', 'error', 4000);
+    }, 1200);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+})();
+</script>
+</body>
+</html>
